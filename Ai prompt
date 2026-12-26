@@ -1,0 +1,75 @@
+lib/
+├── main.dart
+├── app.dart
+├── main_beta.dart
+├── main_prod.dart
+│
+├── core/
+│   ├── config/
+│   │   ├── app_config.dart
+│   │   └── environment.dart
+│   ├── theme/
+│   │   ├── app_colors.dart
+│   │   ├── app_theme.dart
+│   │   ├── app_typography.dart
+│   │   └── app_spacing.dart
+│   ├── routing/
+│   │   ├── app_router.dart
+│   │   └── route_names.dart
+│   ├── services/
+│   │   ├── supabase_service.dart
+│   │   ├── storage_service.dart
+│   │   └── error_service.dart
+│   ├── widgets/
+│   │   ├── app_button.dart
+│   │   ├── app_input.dart
+│   │   ├── app_avatar.dart
+│   │   ├── app_bottom_nav.dart
+│   │   ├── skeleton.dart
+│   │   ├── empty_state.dart
+│   │   └── confirmation_dialog.dart
+│   └── utils/
+│       ├── validators.dart
+│       ├── date_formatter.dart
+│       └── currency_formatter.dart
+│
+├── features/
+│   ├── auth/
+│   ├── home/
+│   ├── posts/
+│   ├── subjects/
+│   ├── classes/
+│   ├── schedules/
+│   ├── messages/
+│   ├── profile/
+│   └── admin/
+│
+└── shared/
+    ├── models/
+    └── providers/
+
+supabase/
+├── migrations/
+└── seed.sql
+
+test/
+├── unit/
+├── widget/
+└── integration/
+
+
+feature_name/
+├── data/
+│   ├── models/
+│   ├── repositories/
+│   └── sources/
+├── domain/
+│   ├── entities/
+│   └── repositories/
+└── presentation/
+    ├── pages/
+    ├── widgets/
+    └── providers/
+
+
+

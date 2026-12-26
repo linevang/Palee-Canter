@@ -1,0 +1,350 @@
+# Build my School & Learning Center application
+
+Act as a senior Flutter developer, UI/UX designer, and Supabase developer. Build a complete, working school and summer learning center application based on the requirements below. Generate the actual project files, screens, database migrations, navigation, and functionality—not just a plan or UI mockup.
+
+## 1. Project setup
+
+- Use Flutter and Dart for Android and iOS, with responsive layouts where practical.
+- Use Supabase for authentication, PostgreSQL, image storage, and real-time messaging.
+- Use Riverpod for state management and GoRouter for navigation.
+- Use a feature-based folder structure with reusable widgets, models, repositories, and services.
+- If an existing project is open, inspect it first and preserve working features.
+- Keep `lib/main.dart` as the beta entry point. Use separate configuration files for beta and future production environments.
+- For beta, Flutter communicates directly with Supabase. Do not require a separate custom server now. Keep data access behind repositories so a future backend API can replace direct calls.
+- Never put privileged database credentials in the Flutter app.
+
+This is a learning center app, not a general online store. Products in this app are **subjects**. Prioritize schedules, enrollment, communication, and news rather than exams or scores.
+
+## 2. Roles and navigation
+
+After login, load the user's role and open the correct interface.
+
+| Role | Bottom navigation |
+|---|---|
+| Student | Home, Subjects, Message, Profile |
+| Teacher | Home, Subjects, Message, Profile |
+| Admin | Home, Check, Message, Profile |
+
+Use four bottom tabs, preserve tab state, and show a subtle green selected indicator.
+
+### Admin permissions
+
+The admin can:
+- Change a student into a teacher or a teacher into a student.
+- View student and teacher information.
+- Delete student and teacher accounts through a confirmed, authorized workflow.
+- Create news posts with text, an image, or both.
+- Delete any post or comment.
+- Like and comment on posts.
+- Create and edit subjects and set their prices.
+- Create and edit class schedules.
+- Assign teachers and enroll students in classes.
+- View subject, student, teacher, and class counts.
+- Message teachers.
+
+Create the initial admin through a trusted SQL/database administration process linked to an Auth identity. Do not offer public admin registration.
+
+### Teacher permissions
+
+The teacher can:
+- View the home news feed, like posts, and comment.
+- View only the subjects and classes they teach, with morning and evening times.
+- Message students in assigned class groups.
+- Rename their own assigned class group chats.
+- Message admins in staff-only conversations.
+- Edit permitted personal profile information.
+
+### Student permissions
+
+The student can:
+- View the home news feed, like posts, and comment.
+- View only their enrolled subjects and scheduled classes.
+- Message their assigned class groups.
+- Share posts to an authorized group or another app.
+- Edit permitted personal profile information.
+
+Students and teachers cannot change roles, prices, or official schedules.
+
+## 3. Registration and login
+
+Build a two-page registration flow with a progress indicator.
+
+### Page 1: Account information
+
+- First name: required, maximum 50 characters.
+- Last name: required, maximum 50 characters.
+- ID: automatically generate two random numbers and two uppercase English letters, such as `27AB`. Check uniqueness and retry on collision. Use a separate UUID internally.
+- Password: 6–10 characters, letters and numbers, with show/hide control. Require at least one letter and one number. Make the policy configurable for production.
+- Continue button with inline validation.
+
+### Page 2: Phone verification
+
+- Country code selector, default `+856` for Laos.
+- Phone number input.
+- Send OTP button.
+- OTP input, verification, resend countdown, back button, and complete registration button.
+- Preserve page 1 values when navigating back.
+- Handle invalid or expired codes, duplicate phone numbers, network errors, and repeated submissions.
+
+Use Supabase Auth phone verification. Finalize the usable student profile only after successful OTP verification. Handle interrupted registration and profile creation failures without creating duplicate profiles. Never store plaintext passwords in application tables.
+
+Provide login, logout, session restoration, and password recovery. Support phone and password login; if public ID login is added, do not expose private phone numbers through a public lookup.
+
+## 4. Home and news posts
+
+News and posts are the same feature. All roles can view the feed.
+
+Each post displays:
+1. Admin profile image and name.
+2. Small, muted date and time.
+3. Post text.
+4. Optional image.
+5. Like, Comment, and Share actions with counts.
+
+Allow text-only, image-only, and combined posts. Include pull-to-refresh, pagination, skeleton loading, empty states, and retry on failure.
+
+On the admin home page, add a visible plus button at the top. It opens a post composer with text input, image selection, preview, remove image, publish, and cancel. Require text or an image. Show upload progress and prevent duplicate publishing.
+
+Like/unlike should update immediately and recover if saving fails. Comments open in a detail page or bottom sheet. Admin can delete any post or comment after confirmation.
+
+Share posts into an authorized in-app chat as a post preview or use the device share sheet for external apps.
+
+### Admin top menu
+
+Add a compact top menu on the admin home page with:
+- Subjects and prices
+- Class schedules
+- Students
+- Teachers
+- Class enrollment and teacher assignments
+- Check dashboard
+- Group chats
+
+Keep the add-post button visible and easy to reach.
+
+## 5. Subjects and schedules
+
+Subjects are educational products. Start with configurable examples: Chinese, English, Mathematics, Physics, and Chemistry. Chinese costs `600000` Lao Kip, displayed as `600,000 ₭`. Other prices must be set by the admin, not assumed.
+
+Store prices as integer LAK amounts. Allow the admin to create, edit, activate, and deactivate subjects and set prices.
+
+Separate subjects from classes. For example, English Class A and English Class B can have different teachers, students, and times.
+
+### Student Subjects page
+
+Show only the logged-in student's enrolled classes scheduled for today, grouped into Morning and Evening. Each schedule is a green rectangular card with rounded corners. Put all information inside the green card:
+- Subject name
+- Start and end time
+- Teacher name
+- Class name
+
+Sort by start time. Show the current date and a friendly empty state when no class is scheduled. Use `Asia/Vientiane` as the initial institution timezone.
+
+### Teacher Subjects page
+
+Use the same green schedule cards, but show only classes the teacher is assigned to teach. Include subject, class name, time, and enrolled student count. Allow opening the corresponding group chat.
+
+### Admin schedule management
+
+Allow the admin to create classes, assign teachers, enroll students, set recurring weekdays or specific dates, set start/end times, and edit or remove schedules. Validate time ranges and warn about overlapping teacher or class schedules. Changes must appear on the relevant student and teacher screens.
+
+## 6. Messaging and automatic groups
+
+Use Supabase Realtime for messages. Automatically create one group per class, not one group for every student studying the same subject.
+
+Example: English Class A has one assigned teacher and 25 enrolled students. Create `English – Class A` and add those members. English Class B has its own group.
+
+Synchronize group membership when students enroll or leave, teachers change, roles change, or accounts are deactivated. Make creation idempotent so duplicate groups cannot appear. The assigned teacher can rename their own group without changing its class ID.
+
+The message list shows group image or icon, name, last message, timestamp, and unread count. Chat detail supports text, images, shared post previews, timestamps, date separators, older-message pagination, and retry on failed send.
+
+Create a separate staff conversation for admin and teachers. Students must not see or access staff conversations. Admin can manage class group membership through class assignments.
+
+## 7. Admin Check dashboard
+
+Show real database counts for:
+- Students
+- Teachers
+- Active subjects
+- Active classes
+- Today's scheduled classes
+
+Show a subject overview with subject name, price, enrolled student count, teacher count, class count, and morning/evening schedules. Allow opening subject details and searching student and teacher lists by name, ID, role, class, and subject.
+
+Use actual aggregate counts, not the length of a paginated list. A student may study multiple subjects.
+
+## 8. Profile
+
+Show profile image, full name, public ID, role, date of birth (DOB), and enrolled or taught subjects. Include edit profile, change password, and logout. Allow editing name, image, and DOB, but not role, public ID, or class assignments. Show phone information only to authorized users.
+
+## 9. Database and data access
+
+Create versioned Supabase SQL migrations for:
+- `profiles`
+- `subjects`
+- `classes`
+- `class_students`
+- `class_teachers`
+- `class_schedules`
+- `posts`
+- `post_likes`
+- `comments`
+- `chat_groups`
+- `chat_members`
+- `messages`
+- `message_reads`
+
+Use UUID primary keys, foreign keys, timestamps, unique constraints for public IDs, likes, class memberships, and class groups, plus indexes for common queries.
+
+Enforce role permissions and private group membership in the database, not only in the UI. Use trusted operations for role changes and account deletion. If permanent Auth deletion requires a server-side function not yet configured, clearly mark it unavailable in beta and provide a supported deactivation workflow instead. Do not claim that deleting a profile row deletes the Auth account.
+
+Provide migrations, optional development seed data, Storage configuration, and setup instructions for phone OTP delivery and Realtime. Keep test data separate from production.
+
+## 10. UI design: minimalist borderless dark mode
+
+Use a modern, clean, flat layered design. Do not use visible card outlines, heavy shadows, harsh dividers, or neon colors.
+
+### Palette
+
+- App background: `#000000` or `#09090B`
+- Primary surface: `#121214`
+- Inputs, chips, active surfaces: `#1C1C1F`
+- Primary text: `#FFFFFF`
+- Secondary text: `#8E8E93`
+- Primary green: `#16A34A`
+- Pressed green: `#15803D`
+- Destructive red: `#DC2626`
+- Pressed red: `#B91C1C`
+
+Use subtle tonal differences and whitespace instead of borders. Use green for primary actions and schedule cards, red for destructive actions, and restrained accent colors for selected navigation.
+
+### Layout and typography
+
+- Horizontal screen padding: 16–20 px.
+- Section spacing: 24–32 px.
+- Stacked item spacing: 10–12 px.
+- Card padding: 16 px.
+- Card radius: 16 px.
+- Input and button radius: 12 px.
+- Chip radius: 999 px.
+- Primary button height: 48–52 px.
+- Screen title: 24–28 px, bold.
+- Section title: 14–16 px, semibold.
+- Body: 15–16 px.
+- Captions: 12–13 px.
+- Use tabular numerals for prices and times.
+- Ensure Lao, Hmong, and English text renders correctly without clipping Lao vowels or tone marks.
+
+### Buttons and interaction
+
+Primary green buttons use white text on `#16A34A`. Destructive buttons use white text on `#DC2626`. Secondary actions can use green or red tinted backgrounds with approximately 14% opacity and lighter text.
+
+Remove default heavy ripple effects. Use a subtle opacity change or `AnimatedScale` from 1.0 to 0.97 over 100–120 ms on press, then return to 1.0. Use `NoSplash.splashFactory` where appropriate. Keep touch targets accessible.
+
+### Skeleton loading
+
+Create reusable skeleton widgets for the news feed, schedules, chat list, profile, user list, and dashboard. Match the real layout with subtle pulsing or shimmer. Keep existing content visible during refresh and respect reduced-motion settings.
+
+## 11. Project structure
+
+Use a structure similar to:
+
+```text
+lib/
+├── main.dart
+├── app.dart
+├── main_beta.dart
+├── main_prod.dart
+│
+├── core/
+│   ├── config/
+│   │   ├── app_config.dart
+│   │   └── environment.dart
+│   ├── theme/
+│   │   ├── app_colors.dart
+│   │   ├── app_theme.dart
+│   │   ├── app_typography.dart
+│   │   └── app_spacing.dart
+│   ├── routing/
+│   │   ├── app_router.dart
+│   │   └── route_names.dart
+│   ├── services/
+│   │   ├── supabase_service.dart
+│   │   ├── storage_service.dart
+│   │   └── error_service.dart
+│   ├── widgets/
+│   │   ├── app_button.dart
+│   │   ├── app_input.dart
+│   │   ├── app_avatar.dart
+│   │   ├── app_bottom_nav.dart
+│   │   ├── skeleton.dart
+│   │   ├── empty_state.dart
+│   │   └── confirmation_dialog.dart
+│   └── utils/
+│       ├── validators.dart
+│       ├── date_formatter.dart
+│       └── currency_formatter.dart
+│
+├── features/
+│   ├── auth/
+│   ├── home/
+│   ├── posts/
+│   ├── subjects/
+│   ├── classes/
+│   ├── schedules/
+│   ├── messages/
+│   ├── profile/
+│   └── admin/
+│
+└── shared/
+    ├── models/
+    └── providers/
+
+supabase/
+├── migrations/
+└── seed.sql
+
+test/
+├── unit/
+├── widget/
+└── integration/
+
+
+feature_name/
+├── data/
+│   ├── models/
+│   ├── repositories/
+│   └── sources/
+├── domain/
+│   ├── entities/
+│   └── repositories/
+└── presentation/
+    ├── pages/
+    ├── widgets/
+    └── providers/
+
+
+
+```
+
+Within features, separate presentation, data access, and domain models where useful. Reuse buttons, inputs, avatars, schedule cards, skeletons, empty states, and confirmation dialogs.
+
+## 12. Implementation and testing
+
+Build in stages:
+1. Project setup, dark theme, reusable widgets, routing.
+2. Supabase initialization, registration, OTP, login.
+3. Role navigation and profiles.
+4. News feed, posting, likes, comments, sharing.
+5. Subjects, prices, classes, schedules, enrollment.
+6. Admin management and Check dashboard.
+7. Automatic group chats and staff messaging.
+8. Skeleton loading, error handling, testing, and beta build.
+
+For each stage, create complete working files, connect real data, run Flutter analysis and relevant tests, and fix errors before proceeding. Do not leave nonfunctional buttons, fake successful requests, or hardcoded user data in production screens.
+
+Test registration, role changes, account deactivation/deletion, schedule filtering, price updates, post moderation, group membership, message delivery, and unauthorized access. Test small screens, keyboard behavior, slow connections, and image upload failures.
+
+Provide a README with exact setup steps, required environment variables, SQL migration instructions, OTP configuration, and commands to run and build the app.
+
+Start implementing the application now. Preserve all requested features and the exact four-tab navigation for each role.
